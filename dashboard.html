@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Dashboard — AquaSentinel</title>
+<meta name="description" content="Real-time water level, rainfall, and alert status from AquaSentinel street sensor nodes.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=24 height=24 rx=6 fill=%22%232563EB%22/><path d=%22M12 4s6 7 6 11a6 6 0 1 1-12 0c0-4 6-11 6-11z%22 fill=%22white%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#F8FAFC]" data-alert="SAFE">
+
+<div id="loading-screen"><div class="flex flex-col items-center gap-4">
+  <div class="water-column" style="height:80px;width:28px;"><div class="water-column__fill" style="height:55%"></div></div>
+  <p class="text-slate-400 text-xs font-mono tracking-widest">SYNCING TELEMETRY…</p>
+</div></div>
+
+<div id="site-nav"></div>
+<div id="toast-stack"></div>
+
+<header class="container-aq pt-10 pb-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <span class="text-xs font-semibold tracking-widest text-slate-500 uppercase">Live Dashboard</span>
+      <h1 class="font-display text-3xl md:text-4xl font-bold mt-1">Node AQS-NODE-001 · Anna Nagar 2nd Ave</h1>
+    </div>
+    <div class="flex items-center gap-3">
+      <span id="header-alert-badge" class="badge-alert badge-SAFE"><span class="w-1.5 h-1.5 rounded-full dot-SAFE"></span>Safe</span>
+      <span class="text-xs font-mono text-slate-500">Next sync in <span id="countdown">15</span>s</span>
+    </div>
+  </div>
+</header>
+
+<!-- STATUS CARDS -->
+<section class="container-aq grid grid-cols-2 md:grid-cols-4 gap-4">
+  <div class="surface card-lift p-5">
+    <div class="text-xs text-slate-500">Water Level</div>
+    <div id="card-distance" class="data-value text-2xl font-bold mt-1 skeleton h-8 w-20"></div>
+    <div class="text-xs text-slate-400 mt-1">distance to water</div>
+  </div>
+  <div class="surface card-lift p-5">
+    <div class="text-xs text-slate-500">Rain Status</div>
+    <div id="card-rain" class="data-value text-2xl font-bold mt-1 skeleton h-8 w-20"></div>
+    <div class="text-xs text-slate-400 mt-1">rain sensor</div>
+  </div>
+  <div class="surface card-lift p-5">
+    <div class="text-xs text-slate-500">Sensor Health</div>
+    <div id="card-health" class="text-2xl font-bold mt-1 text-emerald-600">OK</div>
+    <div class="text-xs text-slate-400 mt-1">ultrasonic + rain</div>
+  </div>
+  <div class="surface card-lift p-5">
+    <div class="text-xs text-slate-500">Alert Level</div>
+    <div id="card-alert" class="text-2xl font-bold mt-1">Safe</div>
+    <div class="text-xs text-slate-400 mt-1">auto-classified</div>
+  </div>
+  <div class="surface card-lift p-5">
+    <div class="text-xs text-slate-500">Device Status</div>
+    <div class="text-2xl font-bold mt-1 text-emerald-600 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500 pulse-alert"></span>Online</div>
+    <div class="text-xs text-slate-400 mt-1">ESP32 firmware 1.0.0</div>
+  </div>
+  <div class="surface card-lift p-5">
+    <div class="text-xs text-slate-500">Battery</div>
+    <div class="data-value text-2xl font-bold mt-1">78%</div>
+    <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2"><div class="h-1.5 rounded-full" style="width:78%;background:var(--c-success)"></div></div>
+  </div>
+  <div class="surface card-lift p-5">
+    <div class="text-xs text-slate-500">WiFi Signal</div>
+    <div class="data-value text-2xl font-bold mt-1">-61 dBm</div>
+    <div class="text-xs text-slate-400 mt-1">good signal</div>
+  </div>
+  <div class="surface card-lift p-5">
+    <div class="text-xs text-slate-500">Last Updated</div>
+    <div id="card-updated" class="text-lg font-bold mt-1 font-mono">--:--:--</div>
+    <div class="text-xs text-slate-400 mt-1">device local time</div>
+  </div>
+</section>
+
+<!-- GAUGE + PROGRESS -->
+<section class="container-aq mt-8 grid lg:grid-cols-3 gap-6">
+  <div class="surface p-7 flex flex-col items-center justify-center">
+    <div class="text-xs font-semibold tracking-widest text-slate-500 uppercase mb-4">Clearance Gauge</div>
+    <svg width="200" height="200" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="84" stroke="#E2E8F0" stroke-width="14" fill="none"/>
+      <circle id="gauge-ring" class="gauge-ring" cx="100" cy="100" r="84" stroke="var(--c-alert)" stroke-width="14" fill="none"
+        stroke-linecap="round" stroke-dasharray="528" stroke-dashoffset="528" transform="rotate(-90 100 100)"/>
+      <text x="100" y="94" text-anchor="middle" class="font-mono" font-size="30" font-weight="700" fill="#0F172A" id="gauge-text">--</text>
+      <text x="100" y="118" text-anchor="middle" font-size="12" fill="#64748B">cm to water</text>
+    </svg>
+    <div id="gauge-badge" class="badge-alert badge-SAFE mt-3">Safe</div>
+  </div>
+
+  <div class="surface p-7 lg:col-span-2">
+    <div class="flex items-center justify-between mb-4">
+      <div class="text-xs font-semibold tracking-widest text-slate-500 uppercase">Water Level Progress</div>
+      <div class="flex gap-3 text-xs text-slate-500">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full dot-SAFE"></span>Safe &gt;150</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full dot-CAUTION"></span>100–150</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full dot-WARNING"></span>50–100</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full dot-DANGER"></span>&lt;50</span>
+      </div>
+    </div>
+    <div class="relative h-10 rounded-full overflow-hidden bg-slate-100">
+      <div class="absolute inset-y-0 left-0" style="width:26.3%;background:rgba(239,68,68,.5)"></div>
+      <div class="absolute inset-y-0" style="left:26.3%;width:26.3%;background:rgba(249,115,22,.4)"></div>
+      <div class="absolute inset-y-0" style="left:52.6%;width:26.3%;background:rgba(250,204,21,.4)"></div>
+      <div class="absolute inset-y-0" style="left:78.9%;width:21.1%;background:rgba(34,197,94,.4)"></div>
+      <div id="progress-marker" class="absolute top-0 bottom-0 w-1.5 rounded-full bg-slate-900 transition-all duration-1000" style="left:90%"></div>
+    </div>
+    <div class="flex justify-between text-xs text-slate-400 mt-2 font-mono"><span>0 cm</span><span>50</span><span>100</span><span>150</span><span>190 cm</span></div>
+
+    <div class="mt-8">
+      <div class="text-xs font-semibold tracking-widest text-slate-500 uppercase mb-3">History — last 40 readings</div>
+      <canvas id="historyChart" height="90"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ALERT COUNTER + RECENT ALERTS -->
+<section class="container-aq mt-8 grid lg:grid-cols-3 gap-6 pb-24">
+  <div class="surface p-7">
+    <div class="text-xs font-semibold tracking-widest text-slate-500 uppercase mb-4">Alert Counter (24h)</div>
+    <div class="space-y-3">
+      <div class="flex items-center justify-between"><span class="badge-alert badge-SAFE">Safe</span><span id="count-safe" class="font-mono font-bold">0</span></div>
+      <div class="flex items-center justify-between"><span class="badge-alert badge-CAUTION">Caution</span><span id="count-caution" class="font-mono font-bold">0</span></div>
+      <div class="flex items-center justify-between"><span class="badge-alert badge-WARNING">Warning</span><span id="count-warning" class="font-mono font-bold">0</span></div>
+      <div class="flex items-center justify-between"><span class="badge-alert badge-DANGER">Danger</span><span id="count-danger" class="font-mono font-bold">0</span></div>
+    </div>
+  </div>
+
+  <div class="surface p-7 lg:col-span-2">
+    <div class="text-xs font-semibold tracking-widest text-slate-500 uppercase mb-4">Recent Alerts</div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead><tr class="text-left text-slate-400 border-b border-slate-100">
+          <th class="py-2 font-medium">Time</th><th class="py-2 font-medium">Level</th><th class="py-2 font-medium">Message</th>
+        </tr></thead>
+        <tbody id="alerts-table"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div id="site-footer"></div>
+<div id="offline-banner" class="bg-slate-900 text-white text-sm text-center py-2">You're offline — showing last cached data.</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="script.js"></script>
+<script>
+initLayout("dashboard.html");
+
+const LEVEL_META = {
+  SAFE: { label: "Safe", badge: "badge-SAFE" },
+  CAUTION: { label: "Caution", badge: "badge-CAUTION" },
+  WARNING: { label: "Warning", badge: "badge-WARNING" },
+  DANGER: { label: "Danger", badge: "badge-DANGER" }
+};
+
+let chart;
+function initChart(history) {
+  const ctx = document.getElementById("historyChart");
+  chart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: history.map(h => new Date(h.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })),
+      datasets: [{
+        label: "Distance to water (cm)",
+        data: history.map(h => h.distance_cm),
+        borderColor: "#2563EB",
+        backgroundColor: "rgba(37,99,235,0.08)",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { suggestedMin: 0, suggestedMax: 190, grid: { color: "#F1F5F9" } },
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 6 } }
+      }
+    }
+  });
+}
+
+function updateUI(r) {
+  applyAlertTheme(r.alert_level);
+  const meta = LEVEL_META[r.alert_level];
+  document.getElementById("card-distance").textContent = r.distance_cm + " cm";
+  document.getElementById("card-distance").classList.remove("skeleton","h-8","w-20");
+  document.getElementById("card-rain").textContent = r.rain_detected ? "Rain" : "Dry";
+  document.getElementById("card-rain").classList.remove("skeleton","h-8","w-20");
+  document.getElementById("card-alert").textContent = meta.label;
+  document.getElementById("card-updated").textContent = new Date(r.created_at).toLocaleTimeString();
+
+  ["header-alert-badge","gauge-badge"].forEach(id => {
+    const el = document.getElementById(id);
+    el.className = "badge-alert " + meta.badge;
+    el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full dot-${r.alert_level}"></span>${meta.label}`;
+  });
+
+  const pct = Math.max(0, Math.min(1, r.distance_cm / 190));
+  const circumference = 528;
+  document.getElementById("gauge-ring").style.strokeDashoffset = circumference - (pct * circumference);
+  document.getElementById("gauge-text").textContent = r.distance_cm;
+  document.getElementById("progress-marker").style.left = (pct * 100) + "%";
+}
+
+function renderAlerts(alerts) {
+  document.getElementById("alerts-table").innerHTML = alerts.map(a => {
+    const meta = LEVEL_META[a.alert_level];
+    return `<tr class="border-b border-slate-50">
+      <td class="py-2.5 font-mono text-xs text-slate-500">${new Date(a.created_at).toLocaleTimeString()}</td>
+      <td class="py-2.5"><span class="badge-alert ${meta.badge}">${meta.label}</span></td>
+      <td class="py-2.5 text-slate-600">${a.message}</td>
+    </tr>`;
+  }).join("");
+
+  const counts = { SAFE: 0, CAUTION: 0, WARNING: 0, DANGER: 0 };
+  alerts.forEach(a => counts[a.alert_level]++);
+  document.getElementById("count-safe").textContent = counts.SAFE;
+  document.getElementById("count-caution").textContent = counts.CAUTION;
+  document.getElementById("count-warning").textContent = counts.WARNING;
+  document.getElementById("count-danger").textContent = counts.DANGER;
+}
+
+let countdown = 15;
+function tickCountdown() {
+  countdown = countdown <= 0 ? 15 : countdown - 1;
+  document.getElementById("countdown").textContent = countdown;
+}
+setInterval(tickCountdown, 1000);
+
+(async () => {
+  const history = await AquaData.getHistory();
+  initChart(history);
+  const latest = await AquaData.getLatestReading();
+  updateUI(latest);
+  renderAlerts(await AquaData.getRecentAlerts());
+
+  AquaData.subscribe(window.AQUASENTINEL_CONFIG.DEFAULT_SENSOR_ID, async (reading) => {
+    updateUI(reading);
+    countdown = 15;
+    chart.data.labels.push(new Date(reading.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    chart.data.datasets[0].data.push(reading.distance_cm);
+    if (chart.data.labels.length > 40) { chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
+    chart.update();
+    if (reading.alert_level === "DANGER" || reading.alert_level === "WARNING") {
+      showToast(`${LEVEL_META[reading.alert_level].label} — water at ${reading.distance_cm} cm`, reading.alert_level === "DANGER" ? "danger" : "warning");
+    }
+    renderAlerts(await AquaData.getRecentAlerts());
+  });
+})();
+</script>
+</body>
+</html>

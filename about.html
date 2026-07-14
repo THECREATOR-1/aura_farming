@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About the Project — AquaSentinel</title>
+<meta name="description" content="Problem statement, solution architecture, hardware stack, and team behind AquaSentinel — built for MadeInIndia 2026.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=24 height=24 rx=6 fill=%22%232563EB%22/><path d=%22M12 4s6 7 6 11a6 6 0 1 1-12 0c0-4 6-11 6-11z%22 fill=%22white%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#F8FAFC]" data-alert="SAFE">
+
+<div id="loading-screen"><div class="flex flex-col items-center gap-4">
+  <div class="water-column" style="height:80px;width:28px;"><div class="water-column__fill" style="height:55%"></div></div>
+  <p class="text-slate-400 text-xs font-mono tracking-widest">LOADING PROJECT BRIEF…</p>
+</div></div>
+
+<div id="site-nav"></div>
+<div id="toast-stack"></div>
+
+<header class="container-aq pt-10 pb-6">
+  <span class="text-xs font-semibold tracking-widest text-slate-500 uppercase">About the Project</span>
+  <h1 class="font-display text-3xl md:text-4xl font-bold mt-1">AquaSentinel, end to end.</h1>
+</header>
+
+<!-- PROBLEM / SOLUTION -->
+<section class="container-aq grid md:grid-cols-2 gap-6">
+  <div class="surface p-7 reveal-left">
+    <div class="badge-alert badge-DANGER mb-3">Problem</div>
+    <p class="text-slate-600 leading-relaxed">Tamil Nadu's flood monitoring infrastructure is concentrated on rivers, reservoirs, and major stormwater drains. Residential streets, underpasses, and low-lying neighborhoods have no dedicated sensing — residents typically learn a street has flooded only once it's impassable, often too late to move vehicles or protect property.</p>
+  </div>
+  <div class="surface p-7 reveal-right">
+    <div class="badge-alert badge-SAFE mb-3">Solution</div>
+    <p class="text-slate-600 leading-relaxed">A pole-mounted ESP32 node with an ultrasonic distance sensor and rain sensor reports water clearance every 15 seconds to Supabase, classifies it into four alert levels, and fires local (LED/LCD/buzzer/voice) and remote (SMS, dashboard) alerts — extending the Disaster Management Department's visibility down to individual streets at a fraction of the cost of a full gauge station.</p>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="container-aq mt-10 reveal">
+  <h2 class="font-display text-2xl font-bold mb-5">System architecture</h2>
+  <div class="surface p-8 overflow-x-auto">
+    <div class="flex items-center gap-3 min-w-[720px] justify-between font-mono text-xs">
+      <div class="text-center"><div class="w-20 h-20 rounded-2xl mx-auto flex items-center justify-center" style="background:var(--c-alert-soft)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2"><path d="M12 20V4M6 10l6-6 6 6"/></svg></div><div class="mt-2">Ultrasonic + Rain Sensor</div></div>
+      <svg width="28" height="14" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="text-center"><div class="w-20 h-20 rounded-2xl mx-auto flex items-center justify-center" style="background:var(--c-alert-soft)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></div><div class="mt-2">ESP32 MCU</div></div>
+      <svg width="28" height="14" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="text-center"><div class="w-20 h-20 rounded-2xl mx-auto flex items-center justify-center" style="background:var(--c-alert-soft)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2"><path d="M4 19h16M7 19V9M12 19V5M17 19v-7"/></svg></div><div class="mt-2">Supabase (Realtime DB)</div></div>
+      <svg width="28" height="14" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="text-center"><div class="w-20 h-20 rounded-2xl mx-auto flex items-center justify-center" style="background:var(--c-alert-soft)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg></div><div class="mt-2">Web Dashboard</div></div>
+      <svg width="28" height="14" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="text-center"><div class="w-20 h-20 rounded-2xl mx-auto flex items-center justify-center" style="background:var(--c-alert-soft)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2"><path d="M12 2a6 6 0 0 0-6 6v4l-2 4h16l-2-4V8a6 6 0 0 0-6-6z"/></svg></div><div class="mt-2">Resident + SMS Alert</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HARDWARE + SOFTWARE -->
+<section class="container-aq mt-10 grid md:grid-cols-2 gap-6">
+  <div class="reveal-left">
+    <h2 class="font-display text-2xl font-bold mb-4">Hardware components</h2>
+    <div class="surface divide-y divide-slate-100">
+      <div class="p-4 flex justify-between text-sm"><span>ESP32 Dev Board</span><span class="text-slate-400">Main controller</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>JSN-SR04T Ultrasonic Sensor</span><span class="text-slate-400">Water level (in stilling well)</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>Rain Sensor Module</span><span class="text-slate-400">Precipitation detection</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>SIM800L GSM Module</span><span class="text-slate-400">SMS via Fast2SMS fallback</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>16x2 I2C LCD</span><span class="text-slate-400">Local status display</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>RGB LED + Buzzer</span><span class="text-slate-400">Visual/audio failover alert</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>Solar panel + Li-ion cell</span><span class="text-slate-400">Unattended power</span></div>
+    </div>
+  </div>
+  <div class="reveal-right">
+    <h2 class="font-display text-2xl font-bold mb-4">Software stack</h2>
+    <div class="surface divide-y divide-slate-100">
+      <div class="p-4 flex justify-between text-sm"><span>Arduino / ESP-IDF Firmware</span><span class="text-slate-400">Sensor logic + comms</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>Supabase (Postgres + Realtime)</span><span class="text-slate-400">Data store & live push</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>HTML / Tailwind / Vanilla JS</span><span class="text-slate-400">Public dashboard</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>Chart.js + Leaflet.js</span><span class="text-slate-400">Visualization & mapping</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>OpenWeatherMap API</span><span class="text-slate-400">Weather context</span></div>
+      <div class="p-4 flex justify-between text-sm"><span>Fast2SMS API</span><span class="text-slate-400">SMS alert delivery</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FUTURE SCOPE -->
+<section class="container-aq mt-10 reveal">
+  <h2 class="font-display text-2xl font-bold mb-4">Future scope</h2>
+  <div class="grid md:grid-cols-3 gap-5">
+    <div class="surface card-lift p-6">
+      <h3 class="font-semibold">Multi-sensor fusion</h3>
+      <p class="text-sm text-slate-600 mt-2">Add soil moisture and drain-flow sensors to predict rises before water is visible at street level.</p>
+    </div>
+    <div class="surface card-lift p-6">
+      <h3 class="font-semibold">DMD system integration</h3>
+      <p class="text-sm text-slate-600 mt-2">Feed node data directly into Tamil Nadu's Disaster Management Department dashboards via a public API.</p>
+    </div>
+    <div class="surface card-lift p-6">
+      <h3 class="font-semibold">Solar + mesh networking</h3>
+      <p class="text-sm text-slate-600 mt-2">LoRa mesh between nodes to keep reporting even where WiFi and cellular coverage are weak.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section class="container-aq mt-10 reveal">
+  <h2 class="font-display text-2xl font-bold mb-4">Team</h2>
+  <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-5">
+    <div class="surface card-lift p-6 text-center">
+      <div class="w-16 h-16 rounded-full mx-auto flex items-center justify-center font-display font-bold text-white text-lg" style="background:var(--c-accent)">S</div>
+      <h3 class="font-semibold mt-3">Sanjay</h3>
+      <p class="text-xs text-slate-500 mt-1">Hardware & Firmware Lead</p>
+    </div>
+    <div class="surface card-lift p-6 text-center">
+      <div class="w-16 h-16 rounded-full mx-auto flex items-center justify-center font-display font-bold text-white text-lg" style="background:var(--c-secondary)">T</div>
+      <h3 class="font-semibold mt-3">Team Member</h3>
+      <p class="text-xs text-slate-500 mt-1">Full Stack Development</p>
+    </div>
+    <div class="surface card-lift p-6 text-center">
+      <div class="w-16 h-16 rounded-full mx-auto flex items-center justify-center font-display font-bold text-white text-lg" style="background:var(--c-warning-deep)">T</div>
+      <h3 class="font-semibold mt-3">Team Member</h3>
+      <p class="text-xs text-slate-500 mt-1">UI/UX & Product Design</p>
+    </div>
+    <div class="surface card-lift p-6 text-center">
+      <div class="w-16 h-16 rounded-full mx-auto flex items-center justify-center font-display font-bold text-white text-lg" style="background:var(--c-success)">T</div>
+      <h3 class="font-semibold mt-3">Team Member</h3>
+      <p class="text-xs text-slate-500 mt-1">Data & Cloud Infrastructure</p>
+    </div>
+  </div>
+  <p class="text-xs text-slate-400 mt-4">Placeholder teammate names — replace with your actual team roster before submission.</p>
+</section>
+
+<!-- HACKATHON INFO -->
+<section class="container-aq mt-10 pb-24 reveal">
+  <div class="rounded-2xl p-8 text-white relative overflow-hidden" style="background:linear-gradient(135deg, var(--c-primary), var(--c-secondary))">
+    <div class="scan-line"></div>
+    <div class="relative grid md:grid-cols-3 gap-6">
+      <div><div class="text-xs text-white/50 uppercase tracking-widest">Hackathon</div><div class="font-display font-bold text-lg mt-1">MadeInIndia 2026</div></div>
+      <div><div class="text-xs text-white/50 uppercase tracking-widest">Track</div><div class="font-display font-bold text-lg mt-1">Smart Cities & Public Safety</div></div>
+      <div><div class="text-xs text-white/50 uppercase tracking-widest">Status</div><div class="font-display font-bold text-lg mt-1">Working prototype</div></div>
+    </div>
+  </div>
+</section>
+
+<div id="site-footer"></div>
+<div id="offline-banner" class="bg-slate-900 text-white text-sm text-center py-2">You're offline — showing last cached data.</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="script.js"></script>
+<script>
+initLayout("about.html");
+(async () => { try { applyAlertTheme((await AquaData.getLatestReading()).alert_level); } catch(e){} })();
+</script>
+</body>
+</html>

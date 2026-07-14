@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaSentinel — Street-Level Flood Monitoring & Early Warning</title>
+<meta name="description" content="AquaSentinel is a low-cost ESP32 sensor network that gives residential streets the flood early-warning coverage that river and dam gauges never reach.">
+<meta name="theme-color" content="#0F172A">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=24 height=24 rx=6 fill=%22%232563EB%22/><path d=%22M12 4s6 7 6 11a6 6 0 1 1-12 0c0-4 6-11 6-11z%22 fill=%22white%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#F8FAFC]" data-alert="SAFE">
+
+<div id="loading-screen">
+  <div class="flex flex-col items-center gap-4">
+    <div class="water-column" style="height:80px;width:28px;"><div class="water-column__fill" style="height:55%"></div></div>
+    <p class="text-slate-400 text-xs font-mono tracking-widest">CALIBRATING SENSORS…</p>
+  </div>
+</div>
+
+<div id="site-nav"></div>
+<div id="toast-stack"></div>
+
+<!-- ============ HERO ============ -->
+<section class="relative overflow-hidden">
+  <div class="absolute inset-0 bg-grid opacity-40"></div>
+  <div class="absolute inset-0" style="background:linear-gradient(180deg, rgba(15,23,42,0.02), #F8FAFC 85%)"></div>
+  <div class="container-aq relative py-20 md:py-28 grid md:grid-cols-2 gap-12 items-center">
+    <div class="reveal">
+      <span class="badge-alert badge-SAFE"><span class="w-1.5 h-1.5 rounded-full dot-SAFE"></span>4 nodes reporting · Tamil Nadu</span>
+      <h1 class="font-display text-4xl sm:text-5xl md:text-6xl font-bold mt-5 leading-[1.05] tracking-tight">
+        Your street floods before the river does.
+      </h1>
+      <p class="mt-6 text-lg text-slate-600 max-w-xl leading-relaxed">
+        Government systems watch rivers and dams. AquaSentinel watches the street outside your door — a pole-mounted ESP32 node that measures rising water and rainfall, then alerts residents before ankle-deep becomes knee-deep.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="dashboard.html" class="ripple-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl text-white font-semibold text-sm" style="background:var(--c-accent)">
+          View Live Dashboard
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a href="about.html" class="ripple-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm border border-slate-300 hover:border-slate-400">
+          How It Works
+        </a>
+      </div>
+      <div class="mt-10 grid grid-cols-3 gap-6 max-w-md">
+        <div><div class="font-mono text-2xl font-bold" data-count="15">0</div><div class="text-xs text-slate-500 mt-1">Sec update cycle</div></div>
+        <div><div class="font-mono text-2xl font-bold" data-count="4">0</div><div class="text-xs text-slate-500 mt-1">Alert levels</div></div>
+        <div><div class="font-mono text-2xl font-bold" data-count="1800">0</div><div class="text-xs text-slate-500 mt-1">₹ per node (approx)</div></div>
+      </div>
+    </div>
+
+    <div class="relative reveal-right flex justify-center">
+      <div class="float-el relative surface-strong rounded-3xl p-8 w-full max-w-sm">
+        <div class="scan-line rounded-3xl"></div>
+        <div class="relative flex items-center justify-between text-white/70 text-xs font-mono mb-6">
+          <span>AQS-NODE-001</span><span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-alert"></span>LIVE</span>
+        </div>
+        <div class="relative flex items-end gap-8 justify-center">
+          <div class="water-column">
+            <div id="hero-fill" class="water-column__fill" style="height:28%"></div>
+          </div>
+          <div class="text-white">
+            <div class="text-xs text-white/50 uppercase tracking-widest mb-1">Water level</div>
+            <div id="hero-distance" class="font-mono text-4xl font-bold">172<span class="text-lg text-white/50"> cm</span></div>
+            <div class="mt-3 badge-alert badge-SAFE">Safe</div>
+            <div class="mt-6 text-xs text-white/50 uppercase tracking-widest mb-1">Rain sensor</div>
+            <div id="hero-rain" class="text-sm font-medium">Dry</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MISSION ============ -->
+<section class="container-aq py-16 md:py-24">
+  <div class="grid md:grid-cols-2 gap-12 items-center">
+    <div class="reveal-left">
+      <span class="text-xs font-semibold tracking-widest text-slate-500 uppercase">Our mission</span>
+      <h2 class="font-display text-3xl md:text-4xl font-bold mt-3 leading-tight">Early warning shouldn't stop at the drainage canal.</h2>
+      <p class="mt-5 text-slate-600 leading-relaxed">
+        In Chennai, Coimbatore, and towns across Tamil Nadu, official flood monitoring focuses on rivers, reservoirs, and major stormwater channels. Residential lanes, underpasses, and low-lying streets are left to word-of-mouth and guesswork until water is already at the doorstep.
+      </p>
+      <p class="mt-4 text-slate-600 leading-relaxed">
+        AquaSentinel closes that gap with a network of low-cost, solar-chargeable street nodes that report water level and rainfall every 15 seconds — giving residents, ward offices, and the Disaster Management Department street-level visibility they don't have today.
+      </p>
+    </div>
+    <div class="grid grid-cols-2 gap-4 reveal-right">
+      <div class="surface card-lift p-6">
+        <div class="font-mono text-3xl font-bold" data-count="150">0</div>
+        <div class="text-sm text-slate-500 mt-1">cm clearance = Safe threshold</div>
+      </div>
+      <div class="surface card-lift p-6 mt-8">
+        <div class="font-mono text-3xl font-bold" data-count="50">0</div>
+        <div class="text-sm text-slate-500 mt-1">cm clearance = Danger threshold</div>
+      </div>
+      <div class="surface card-lift p-6">
+        <div class="font-mono text-3xl font-bold" data-count="24">0</div>
+        <div class="text-sm text-slate-500 mt-1">Hour unattended monitoring</div>
+      </div>
+      <div class="surface card-lift p-6 mt-8">
+        <div class="font-mono text-3xl font-bold" data-count="3">0</div>
+        <div class="text-sm text-slate-500 mt-1">Independent alert channels</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS — pole sequence ============ -->
+<section class="py-16 md:py-24" style="background:var(--c-primary)">
+  <div class="container-aq">
+    <div class="text-center reveal">
+      <span class="text-xs font-semibold tracking-widest text-slate-400 uppercase">The signal path</span>
+      <h2 class="font-display text-3xl md:text-4xl font-bold mt-3 text-white">From street pole to your phone, in four hops.</h2>
+    </div>
+    <div class="mt-14 grid md:grid-cols-4 gap-6">
+      <div class="reveal glass rounded-2xl p-6 text-white" data-delay="0s">
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-4" style="background:var(--c-accent)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 20V4M6 10l6-6 6 6"/></svg>
+        </div>
+        <h3 class="font-display font-semibold text-lg">Sense</h3>
+        <p class="text-sm text-white/60 mt-2 leading-relaxed">An ultrasonic sensor in a debris-filtering stilling well measures distance to water; a rain sensor reads precipitation in parallel.</p>
+      </div>
+      <div class="reveal glass rounded-2xl p-6 text-white" data-delay=".1s">
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-4" style="background:var(--c-accent)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M4 12a8 8 0 0 1 16 0M7 12a5 5 0 0 1 10 0M12 12v8"/></svg>
+        </div>
+        <h3 class="font-display font-semibold text-lg">Transmit</h3>
+        <p class="text-sm text-white/60 mt-2 leading-relaxed">The ESP32 pushes readings to Supabase over WiFi every 15 seconds, and to Fast2SMS over GSM if thresholds are crossed.</p>
+      </div>
+      <div class="reveal glass rounded-2xl p-6 text-white" data-delay=".2s">
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-4" style="background:var(--c-accent)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M4 19h16M7 19V9M12 19V5M17 19v-7"/></svg>
+        </div>
+        <h3 class="font-display font-semibold text-lg">Classify</h3>
+        <p class="text-sm text-white/60 mt-2 leading-relaxed">Readings map to four alert levels — Safe, Caution, Warning, Danger — using fixed distance thresholds calibrated per pole.</p>
+      </div>
+      <div class="reveal glass rounded-2xl p-6 text-white" data-delay=".3s">
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-4" style="background:var(--c-accent)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2a6 6 0 0 0-6 6v4l-2 4h16l-2-4V8a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0"/></svg>
+        </div>
+        <h3 class="font-display font-semibold text-lg">Alert</h3>
+        <p class="text-sm text-white/60 mt-2 leading-relaxed">RGB LED, LCD, buzzer, and a recorded voice alert fire locally, while the dashboard and SMS reach residents and ward staff.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ADVANTAGES ============ -->
+<section class="container-aq py-16 md:py-24">
+  <div class="text-center reveal">
+    <span class="text-xs font-semibold tracking-widest text-slate-500 uppercase">Why it's different</span>
+    <h2 class="font-display text-3xl md:text-4xl font-bold mt-3">Built for the street, not the river.</h2>
+  </div>
+  <div class="mt-12 grid md:grid-cols-3 gap-6">
+    <div class="surface card-lift p-7 reveal-left">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:var(--c-alert-soft)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2"><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8L7 17M17 7l2.8-2.8"/></svg>
+      </div>
+      <h3 class="font-semibold text-lg">Under ₹2,000 per node</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">ESP32 + ultrasonic sensor + GSM module costs a fraction of municipal-grade river gauges, making street-level density affordable.</p>
+    </div>
+    <div class="surface card-lift p-7 reveal" data-delay=".1s">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:var(--c-alert-soft)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      </div>
+      <h3 class="font-semibold text-lg">Works without internet</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">Local LED, LCD, buzzer, and voice alerts fire directly from the device — residents nearby are warned even if WiFi and the dashboard are down.</p>
+    </div>
+    <div class="surface card-lift p-7 reveal-right" data-delay=".2s">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:var(--c-alert-soft)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2"><path d="M9 12l2 2 4-4M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/></svg>
+      </div>
+      <h3 class="font-semibold text-lg">Redundant by design</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">Buzzer failover, dual comms (WiFi + GSM), and a self-reporting battery/WiFi status mean a single point of failure doesn't mean silence.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="container-aq pb-24">
+  <div class="reveal rounded-3xl overflow-hidden relative p-10 md:p-14 text-center" style="background:linear-gradient(135deg, var(--c-primary), var(--c-secondary))">
+    <div class="scan-line"></div>
+    <h2 class="relative font-display text-3xl md:text-4xl font-bold text-white">See what your street is doing right now.</h2>
+    <p class="relative text-white/60 mt-4 max-w-xl mx-auto">Open the live dashboard for real-time water level, rainfall, and alert status from every deployed node.</p>
+    <a href="dashboard.html" class="relative ripple-btn inline-flex items-center gap-2 mt-7 px-6 py-3 rounded-xl font-semibold text-sm" style="background:white;color:var(--c-primary)">
+      Open Live Dashboard
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</section>
+
+<div id="site-footer"></div>
+<div id="offline-banner" class="bg-slate-900 text-white text-sm text-center py-2">You're offline — showing last cached data.</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="script.js"></script>
+<script>
+  initLayout("index.html");
+  (async () => {
+    try {
+      const r = await AquaData.getLatestReading();
+      applyAlertTheme(r.alert_level);
+      document.getElementById("hero-fill").style.height = Math.max(6, Math.min(100, 100 - (r.distance_cm / 190) * 100)) + "%";
+      document.getElementById("hero-distance").innerHTML = `${r.distance_cm}<span class="text-lg text-white/50"> cm</span>`;
+      document.getElementById("hero-rain").textContent = r.rain_detected ? "Rain detected" : "Dry";
+    } catch (e) { console.warn(e); }
+  })();
+</script>
+</body>
+</html>

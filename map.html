@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flood Map — AquaSentinel</title>
+<meta name="description" content="Live map of AquaSentinel sensor nodes across Tamil Nadu streets with real-time alert status.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=24 height=24 rx=6 fill=%22%232563EB%22/><path d=%22M12 4s6 7 6 11a6 6 0 1 1-12 0c0-4 6-11 6-11z%22 fill=%22white%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<style>#flood-map{height:560px;width:100%;border-radius:16px;z-index:0;}</style>
+</head>
+<body class="bg-[#F8FAFC]" data-alert="SAFE">
+
+<div id="loading-screen"><div class="flex flex-col items-center gap-4">
+  <div class="water-column" style="height:80px;width:28px;"><div class="water-column__fill" style="height:55%"></div></div>
+  <p class="text-slate-400 text-xs font-mono tracking-widest">LOADING MAP TILES…</p>
+</div></div>
+
+<div id="site-nav"></div>
+<div id="toast-stack"></div>
+
+<header class="container-aq pt-10 pb-6">
+  <span class="text-xs font-semibold tracking-widest text-slate-500 uppercase">Interactive Flood Map</span>
+  <h1 class="font-display text-3xl md:text-4xl font-bold mt-1">Every node, one street at a time.</h1>
+  <p class="text-slate-600 mt-2 max-w-2xl">Marker color reflects the current alert level at each pole. Tap a marker for live readings. New nodes appear automatically as the network expands.</p>
+</header>
+
+<section class="container-aq grid lg:grid-cols-4 gap-6 pb-24">
+  <div class="lg:col-span-3 surface p-3 reveal">
+    <div id="flood-map"></div>
+  </div>
+  <div class="surface p-6 reveal-right">
+    <div class="text-xs font-semibold tracking-widest text-slate-500 uppercase mb-4">Legend</div>
+    <div class="space-y-3 text-sm">
+      <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full dot-SAFE"></span>Safe — clearance &gt; 150 cm</div>
+      <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full dot-CAUTION"></span>Caution — 100–150 cm</div>
+      <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full dot-WARNING"></span>Warning — 50–100 cm</div>
+      <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full dot-DANGER"></span>Danger — &lt; 50 cm</div>
+    </div>
+    <div class="text-xs font-semibold tracking-widest text-slate-500 uppercase mt-8 mb-3">Nodes</div>
+    <div id="node-list" class="space-y-2 text-sm"></div>
+    <div class="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-400 leading-relaxed">
+      Network is expanding beyond these four pilot nodes — new poles register automatically once flashed with the AquaSentinel firmware and assigned a sensor ID.
+    </div>
+  </div>
+</section>
+
+<div id="site-footer"></div>
+<div id="offline-banner" class="bg-slate-900 text-white text-sm text-center py-2">You're offline — showing last cached data.</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="script.js"></script>
+<script>
+initLayout("map.html");
+
+const LEVEL_COLOR = { SAFE: "#22C55E", CAUTION: "#FACC15", WARNING: "#F97316", DANGER: "#EF4444" };
+const LEVEL_LABEL = { SAFE: "Safe", CAUTION: "Caution", WARNING: "Warning", DANGER: "Danger" };
+
+function pinIcon(color) {
+  return L.divIcon({
+    className: "",
+    html: `<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 26]
+  });
+}
+
+(async () => {
+  const map = L.map("flood-map", { scrollWheelZoom: false }).setView([13.02, 80.24], 11);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const devices = await AquaData.getDevices();
+  const listEl = document.getElementById("node-list");
+  listEl.innerHTML = devices.map(d => `
+    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50">
+      <div><div class="font-medium">${d.sensor_id}</div><div class="text-xs text-slate-500">${d.location}</div></div>
+      <span class="w-2.5 h-2.5 rounded-full" style="background:${LEVEL_COLOR[d.alert_level]}"></span>
+    </div>`).join("");
+
+  devices.forEach(d => {
+    const marker = L.marker([d.lat, d.lng], { icon: pinIcon(LEVEL_COLOR[d.alert_level]) }).addTo(map);
+    marker.bindPopup(`
+      <div style="min-width:180px">
+        <div style="font-weight:700;margin-bottom:4px">${d.location}</div>
+        <div style="font-size:12px;color:#64748B;margin-bottom:8px">${d.sensor_id}</div>
+        <div style="font-size:13px">Water level: <b>—</b></div>
+        <div style="font-size:13px">Rain status: <b>—</b></div>
+        <div style="font-size:13px">Alert level: <b style="color:${LEVEL_COLOR[d.alert_level]}">${LEVEL_LABEL[d.alert_level]}</b></div>
+        <div style="font-size:11px;color:#94A3B8;margin-top:6px">Updated just now</div>
+      </div>`);
+  });
+
+  const primary = await AquaData.getLatestReading();
+  applyAlertTheme(primary.alert_level);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relief Centers — AquaSentinel</title>
+<meta name="description" content="Find nearby relief camps with capacity, occupancy, and contact details during a flood event.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=24 height=24 rx=6 fill=%22%232563EB%22/><path d=%22M12 4s6 7 6 11a6 6 0 1 1-12 0c0-4 6-11 6-11z%22 fill=%22white%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#F8FAFC]" data-alert="SAFE">
+
+<div id="loading-screen"><div class="flex flex-col items-center gap-4">
+  <div class="water-column" style="height:80px;width:28px;"><div class="water-column__fill" style="height:55%"></div></div>
+  <p class="text-slate-400 text-xs font-mono tracking-widest">LOCATING RELIEF CENTERS…</p>
+</div></div>
+
+<div id="site-nav"></div>
+<div id="toast-stack"></div>
+
+<header class="container-aq pt-10 pb-6">
+  <span class="text-xs font-semibold tracking-widest text-slate-500 uppercase">Relief Centers</span>
+  <h1 class="font-display text-3xl md:text-4xl font-bold mt-1">Somewhere dry, close by.</h1>
+  <p class="text-slate-600 mt-2 max-w-2xl">Government-run relief camps near AquaSentinel node zones, with live-style capacity so you know where there's still room.</p>
+</header>
+
+<section class="container-aq flex flex-col sm:flex-row gap-3 mb-6">
+  <div class="relative flex-1">
+    <svg class="absolute left-3 top-1/2 -translate-y-1/2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input id="search-input" type="text" placeholder="Search by name or area…" class="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2" style="--tw-ring-color:var(--c-accent)">
+  </div>
+  <select id="filter-select" class="px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm">
+    <option value="all">All centers</option>
+    <option value="available">Availability only</option>
+    <option value="near">Within 5 km</option>
+  </select>
+</section>
+
+<section id="relief-grid" class="container-aq grid md:grid-cols-2 lg:grid-cols-3 gap-5 pb-24"></section>
+
+<div id="site-footer"></div>
+<div id="offline-banner" class="bg-slate-900 text-white text-sm text-center py-2">You're offline — showing last cached data.</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="script.js"></script>
+<script>
+initLayout("relief.html");
+
+const CENTERS = [
+  { name: "Anna Nagar Community Hall", distance: 1.2, capacity: 300, occupancy: 140, contact: "+91 44 2621 0100" },
+  { name: "Kilpauk Govt. Higher Secondary School", distance: 2.4, capacity: 500, occupancy: 470, contact: "+91 44 2641 3322" },
+  { name: "Velachery Municipal Marriage Hall", distance: 6.8, capacity: 250, occupancy: 60, contact: "+91 44 2244 7788" },
+  { name: "Mylapore Government School", distance: 4.1, capacity: 200, occupancy: 200, contact: "+91 44 2498 5566" },
+  { name: "Kotturpuram Sports Complex", distance: 3.5, capacity: 400, occupancy: 90, contact: "+91 44 2447 9911" },
+  { name: "Saidapet Taluk Office Grounds", distance: 5.2, capacity: 350, occupancy: 210, contact: "+91 44 2230 4455" }
+];
+
+function renderCenters(filter = "all", query = "") {
+  const q = query.toLowerCase();
+  const filtered = CENTERS.filter(c => {
+    const matchesQuery = c.name.toLowerCase().includes(q);
+    const matchesFilter = filter === "all" ? true : filter === "near" ? c.distance <= 5 : c.occupancy < c.capacity;
+    return matchesQuery && matchesFilter;
+  });
+
+  document.getElementById("relief-grid").innerHTML = filtered.map(c => {
+    const pct = Math.round((c.occupancy / c.capacity) * 100);
+    const full = c.occupancy >= c.capacity;
+    const barColor = full ? "var(--c-danger)" : pct > 75 ? "var(--c-warning-deep)" : "var(--c-success)";
+    return `
+    <div class="surface card-lift p-6 reveal">
+      <div class="flex items-start justify-between gap-3">
+        <h3 class="font-semibold leading-snug">${c.name}</h3>
+        <span class="text-xs font-mono text-slate-500 whitespace-nowrap">${c.distance} km</span>
+      </div>
+      <div class="mt-4">
+        <div class="flex justify-between text-xs text-slate-500 mb-1"><span>Occupancy</span><span class="font-mono">${c.occupancy}/${c.capacity}</span></div>
+        <div class="h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full" style="width:${pct}%;background:${barColor}"></div></div>
+      </div>
+      <div class="mt-4 flex items-center justify-between">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${full ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"}">${full ? "Full" : "Available"}</span>
+        <a href="tel:${c.contact.replace(/\s/g, "")}" class="text-xs font-medium text-slate-500 hover:text-slate-800">${c.contact}</a>
+      </div>
+      <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name + ' Chennai')}" target="_blank" rel="noopener"
+         class="ripple-btn mt-4 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold text-white" style="background:var(--c-accent)">
+        Navigate
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+      </a>
+    </div>`;
+  }).join("") || `<div class="col-span-full text-center text-slate-400 py-16">No relief centers match your search. Try a different filter.</div>`;
+}
+
+document.getElementById("search-input").addEventListener("input", e => renderCenters(document.getElementById("filter-select").value, e.target.value));
+document.getElementById("filter-select").addEventListener("change", e => renderCenters(e.target.value, document.getElementById("search-input").value));
+renderCenters();
+(async () => { try { applyAlertTheme((await AquaData.getLatestReading()).alert_level); } catch(e){} })();
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+/* =====================================================================
+   AquaSentinel — Design System
+   Display: 'Space Grotesk'  Body: 'Inter'  Data/Telemetry: 'JetBrains Mono'
+   Signature element: the "water column" — a vertical glass gauge motif
+   used in the hero, the dashboard, and as a recurring section divider.
+   ===================================================================== */
+
+:root {
+  --c-primary: #0F172A;
+  --c-secondary: #1E293B;
+  --c-accent: #2563EB;
+  --c-success: #22C55E;
+  --c-warning: #FACC15;
+  --c-warning-deep: #F97316;
+  --c-danger: #EF4444;
+  --c-bg: #F8FAFC;
+
+  --c-alert: var(--c-accent); /* swapped at runtime by data-alert on <body> */
+  --c-alert-soft: rgba(37, 99, 235, 0.12);
+
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --radius: 16px;
+  --shadow-card: 0 1px 2px rgba(15,23,42,0.04), 0 8px 24px -8px rgba(15,23,42,0.10);
+  --shadow-card-hover: 0 4px 12px rgba(15,23,42,0.08), 0 24px 48px -16px rgba(15,23,42,0.18);
+}
+
+[data-theme="dark"] {
+  --c-bg: #0B1220;
+  --c-primary: #E2E8F0;
+}
+
+body[data-alert="SAFE"]    { --c-alert: var(--c-success);     --c-alert-soft: rgba(34,197,94,0.12); }
+body[data-alert="CAUTION"] { --c-alert: var(--c-warning);     --c-alert-soft: rgba(250,204,21,0.16); }
+body[data-alert="WARNING"] { --c-alert: var(--c-warning-deep);--c-alert-soft: rgba(249,115,22,0.14); }
+body[data-alert="DANGER"]  { --c-alert: var(--c-danger);      --c-alert-soft: rgba(239,68,68,0.14); }
+
+* { scroll-behavior: smooth; }
+html { scroll-padding-top: 88px; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--c-bg);
+  color: var(--c-primary);
+  transition: background-color .4s ease, color .4s ease;
+}
+
+[data-theme="dark"] body { background: #0B1220; color: #E2E8F0; }
+[data-theme="dark"] .surface { background: #101A2E; border-color: #1E293B; }
+[data-theme="dark"] .surface-strong { background: #0F172A; }
+[data-theme="dark"] nav.site-nav { background: rgba(11,18,32,0.75); }
+
+h1, h2, h3, h4, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+.font-mono, .data-value, .telemetry { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------------
+   Layout helpers
+   --------------------------------------------------------------------- */
+.container-aq { max-width: 1280px; margin-inline: auto; padding-inline: 1.25rem; }
+.surface { background: #fff; border: 1px solid #E2E8F0; border-radius: var(--radius); box-shadow: var(--shadow-card); }
+.surface-strong { background: var(--c-primary); color: #fff; border-radius: var(--radius); }
+
+/* ---------------------------------------------------------------------
+   Sticky nav / glass
+   --------------------------------------------------------------------- */
+nav.site-nav {
+  position: sticky; top: 0; z-index: 50;
+  backdrop-filter: blur(14px) saturate(160%);
+  background: rgba(248,250,252,0.75);
+  border-bottom: 1px solid rgba(148,163,184,0.25);
+}
+.glass {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255,255,255,0.16);
+}
+
+/* ---------------------------------------------------------------------
+   Signature element — the Water Column
+   A vertical glass tube with an animated fill that rises/falls; the
+   fill color is driven by --c-alert so the "instrument" itself carries
+   the alert state, echoing the physical LED/LCD on the real device.
+   --------------------------------------------------------------------- */
+.water-column {
+  position: relative;
+  width: 46px; height: 220px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border: 2px solid rgba(148,163,184,0.35);
+  overflow: hidden;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,0.25);
+}
+.water-column__fill {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, var(--c-alert), color-mix(in srgb, var(--c-alert) 60%, #0F172A));
+  transition: height 1.2s cubic-bezier(.22,.9,.3,1), background 0.6s ease;
+  box-shadow: 0 0 24px 2px var(--c-alert-soft);
+}
+.water-column__fill::before {
+  content: ""; position: absolute; top: -6px; left: 0; right: 0; height: 12px;
+  background: inherit; border-radius: 50%; opacity: .85;
+  animation: rippleWave 3.2s ease-in-out infinite;
+}
+@keyframes rippleWave { 0%,100% { transform: scaleX(1) translateY(0); } 50% { transform: scaleX(1.06) translateY(-2px); } }
+
+.gauge-ring { transition: stroke-dashoffset 1s cubic-bezier(.22,.9,.3,1), stroke 0.6s ease; }
+
+/* ---------------------------------------------------------------------
+   Motion library
+   --------------------------------------------------------------------- */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideInLeft { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideInRight { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes glowPulse { 0%,100% { box-shadow: 0 0 0 0 var(--c-alert-soft); } 50% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes skeletonShine { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+@keyframes rippleAnim { to { transform: scale(3); opacity: 0; } }
+
+.reveal { opacity: 0; animation: fadeUp .7s ease forwards; }
+.reveal-left { opacity: 0; animation: slideInLeft .7s ease forwards; }
+.reveal-right { opacity: 0; animation: slideInRight .7s ease forwards; }
+.float-el { animation: floaty 6s ease-in-out infinite; }
+.pulse-alert { animation: glowPulse 2.2s ease-in-out infinite; }
+
+.card-lift { transition: transform .35s cubic-bezier(.22,.9,.3,1), box-shadow .35s ease; }
+.card-lift:hover { transform: translateY(-6px); box-shadow: var(--shadow-card-hover); }
+
+.skeleton {
+  background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 37%, #E2E8F0 63%);
+  background-size: 400px 100%;
+  animation: skeletonShine 1.4s ease infinite;
+  border-radius: 8px;
+}
+
+.ripple-btn { position: relative; overflow: hidden; }
+.ripple-btn .ripple {
+  position: absolute; border-radius: 50%; transform: scale(0);
+  background: rgba(255,255,255,0.55); pointer-events: none;
+  animation: rippleAnim .6s ease-out;
+}
+
+.counter { font-family: var(--font-mono); }
+
+/* ---------------------------------------------------------------------
+   Alert badges
+   --------------------------------------------------------------------- */
+.badge-alert {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .3rem .75rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
+  letter-spacing: .02em; text-transform: uppercase;
+}
+.badge-SAFE    { background: rgba(34,197,94,.12);  color: #15803D; }
+.badge-CAUTION { background: rgba(250,204,21,.18); color: #A16207; }
+.badge-WARNING { background: rgba(249,115,22,.14); color: #C2410C; }
+.badge-DANGER  { background: rgba(239,68,68,.14);  color: #B91C1C; }
+.dot-SAFE { background:#22C55E; } .dot-CAUTION{ background:#FACC15;} .dot-WARNING{ background:#F97316;} .dot-DANGER{ background:#EF4444;}
+
+/* ---------------------------------------------------------------------
+   Loading screen / offline banner / toasts
+   --------------------------------------------------------------------- */
+#loading-screen {
+  position: fixed; inset: 0; z-index: 999; background: var(--c-primary);
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity .5s ease, visibility .5s ease;
+}
+#loading-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+#offline-banner {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  transform: translateY(100%); transition: transform .4s ease;
+}
+#offline-banner.show { transform: translateY(0); }
+
+#toast-stack { position: fixed; top: 88px; right: 1rem; z-index: 70; display: flex; flex-direction: column; gap: .5rem; }
+.toast { animation: slideInRight .35s ease forwards; }
+
+/* ---------------------------------------------------------------------
+   Misc
+   --------------------------------------------------------------------- */
+.bg-grid {
+  background-image: linear-gradient(rgba(148,163,184,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.14) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+.scan-line {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(37,99,235,0.05) 0px, rgba(37,99,235,0.05) 1px, transparent 1px, transparent 3px);
+}
+::selection { background: var(--c-accent); color: #fff; }
+.leaflet-popup-content-wrapper { border-radius: 12px !important; font-family: var(--font-body) !important; }
